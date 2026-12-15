@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration & data
+.env
+instance/
+*.db
+*.sqlite3
+
+# Tailwind tooling (the compiled CSS in static/css/app.css IS committed)
+node_modules/
+npm-debug.log*

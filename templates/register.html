@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Create account - PlanPal{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+  <div class="card animate-pop-in p-6 sm:p-8">
+    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-300">Invite only</p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight">Create your account</h1>
+    <p class="mt-1 text-sm text-slate-400">
+      You need the shared invite code from the friend who runs this PlanPal.
+    </p>
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="mt-6 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div>
+        <label class="label" for="invite_code">Invite code</label>
+        <input class="input" id="invite_code" name="invite_code" required autocomplete="off"
+               placeholder="planpal-friends" value="{{ form.get('invite_code', '') }}">
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label" for="display_name">Display name</label>
+          <input class="input" id="display_name" name="display_name" autocomplete="name"
+                 placeholder="Alex" value="{{ form.get('display_name', '') }}">
+        </div>
+        <div>
+          <label class="label" for="username">Username</label>
+          <input class="input" id="username" name="username" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" placeholder="alex"
+                 value="{{ form.get('username', '') }}" required>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label" for="password">Password</label>
+          <input class="input" id="password" name="password" type="password"
+                 autocomplete="new-password" minlength="8" required>
+          <p class="hint">At least 8 characters.</p>
+        </div>
+        <div>
+          <label class="label" for="confirm_password">Confirm password</label>
+          <input class="input" id="confirm_password" name="confirm_password" type="password"
+                 autocomplete="new-password" minlength="8" required>
+        </div>
+      </div>
+
+      <button class="btn btn-primary w-full" type="submit">Create account</button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-400">
+      Already have one?
+      <a class="font-semibold text-brand-300 transition hover:text-brand-200"
+         href="{{ url_for('auth.login', next=next_url) }}">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

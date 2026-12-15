@@ -1,0 +1,30 @@
+<ul class="mt-2 divide-y divide-white/5">
+  {% for status in statuses %}
+    <li class="flex items-center gap-3 py-3">
+      <span class="avatar" aria-hidden="true">{{ status.user.initials }}</span>
+      <div class="min-w-0 flex-1">
+        <p class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-100">
+          <span class="truncate">{{ status.user.display_name }}</span>
+          {% if status.user.id == g.user.id %}<span class="text-[11px] font-normal text-slate-500">you</span>{% endif %}
+          {% if status.is_owner %}<span class="badge badge-brand">host</span>{% endif %}
+        </p>
+        <p class="mt-0.5 text-xs">
+          {% if status.responded %}
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="dot dot-emerald"></span>responded
+              {% if status.last_updated %}<span class="text-slate-500">&middot; {{ status.last_updated|relative_time }}</span>{% endif %}
+            </span>
+          {% else %}
+            <span class="inline-flex items-center gap-1.5 text-slate-400">
+              <span class="dot dot-slate"></span>waiting
+            </span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="shrink-0 text-right text-[11px] leading-4 tabular-nums">
+        <p class="text-brand-300">{{ status.yes_count }} yes</p>
+        <p class="text-amber-300/80">{{ status.maybe_count }} maybe</p>
+      </div>
+    </li>
+  {% endfor %}
+</ul>

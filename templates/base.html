@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PlanPal - find a time that works{% endblock %}</title>
+  <meta name="description" content="PlanPal is a tiny private planner for your circle: one event link, everyone's availability, zero group-chat chaos.">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#070b16">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="flex min-h-screen flex-col">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-500 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Skip to content</a>
+
+  <header class="sticky top-0 z-30 border-b border-white/5 bg-ink-950/80 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+      <a href="{{ url_for('events.index') }}" class="group flex items-center gap-2.5">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-400 text-sm font-black text-ink-950 shadow-lg shadow-brand-500/25 transition group-hover:scale-105">P</span>
+        <span class="text-lg font-semibold tracking-tight">PlanPal<span class="text-brand-400">.</span></span>
+      </a>
+
+      <nav class="ml-auto flex items-center gap-1.5 sm:gap-2">
+        {% if g.user %}
+          <span class="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 py-1 pl-1 pr-3 text-sm text-slate-300 sm:flex">
+            <span class="grid h-6 w-6 place-items-center rounded-full bg-gradient-to-br from-brand-500/50 to-teal-400/30 text-[10px] font-bold text-white">{{ g.user.initials }}</span>
+            {{ g.user.display_name }}
+          </span>
+          <a class="btn btn-soft btn-sm" href="{{ url_for('events.new_event') }}">New event</a>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+          </form>
+        {% else %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">Sign in</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Create account</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {# JS toast stack: new toasts are appended here by calendar.js #}
+  <div id="toast-stack" class="pointer-events-none fixed inset-x-0 top-20 z-40 mx-auto flex max-w-md flex-col items-center gap-2 px-4" aria-live="polite"></div>
+
+  <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:pt-10">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for category, message in messages %}
+            <div class="toast toast-{{ category }}" data-toast>{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-white/5 py-6">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-slate-500 sm:flex-row">
+      <p>PlanPal - a tiny private planner for your circle.</p>
+      <p>&copy; {{ current_year }} · SQLite + Flask, running locally</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/calendar.js') }}" defer></script>
+</body>
+</html>

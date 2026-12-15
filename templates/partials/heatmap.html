@@ -1,0 +1,51 @@
+{% include "partials/month_pager.html" %}
+
+<div class="calendar" data-calendar data-mode="results" data-heatmap>
+  {% for month in months %}
+    <section class="calendar-month" data-month="{{ month.key }}" {% if not loop.first %}hidden{% endif %}>
+      <h3 class="sr-only" data-month-label>{{ month.label }}</h3>
+
+      <div class="grid grid-cols-7 gap-1 pb-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1">
+        {% for week in month.weeks %}
+          {% for day in week %}
+            {% if day is none %}
+              <div class="cal-day cal-day-empty" aria-hidden="true"></div>
+            {% else %}
+              <div class="cal-day {{ 'cal-day-in' if day.in_range else 'cal-day-out' }} {{ 'cal-day-today' if day.is_today }}"
+                   data-day="{{ day.iso }}">
+                <span class="cal-daynum">{{ day.day }}</span>
+
+                {% if day.in_range %}
+                  <div class="mt-auto flex w-full flex-col gap-1">
+                    {% for slot in day.slots %}
+                      <button type="button"
+                              class="cal-slot cal-slot-result heat-{{ slot.level }}"
+                              data-heat
+                              data-date="{{ day.iso }}"
+                              data-day-label="{{ day.date|long_date }}"
+                              data-slot="{{ slot.label }}"
+                              data-yes="{{ slot.yes|join(', ') }}"
+                              data-maybe="{{ slot.maybe|join(', ') }}"
+                              data-yes-count="{{ slot.yes_count }}"
+                              data-maybe-count="{{ slot.maybe_count }}"
+                              data-total="{{ slot.total }}"
+                              title="{{ slot.yes_count }} of {{ slot.total }} available{% if slot.maybe_count %} &middot; {{ slot.maybe_count }} maybe{% endif %}{% if slot.yes %} - {{ slot.yes|join(', ') }}{% endif %}"
+                              aria-label="{{ day.date|long_date }}, {{ slot.label }}: {{ slot.yes_count }} of {{ slot.total }} available, {{ slot.maybe_count }} maybe. Activate for details.">
+                        <span class="cal-slot-short">{{ slot.short }}</span>
+                        <span class="tabular-nums">{{ slot.yes_count }}{% if slot.maybe_count %}<span class="opacity-70">+{{ slot.maybe_count }}</span>{% endif %}</span>
+                      </button>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+</div>

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Results - {{ event.title }} - PlanPal{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <a href="{{ url_for('events.detail', event_id=event.id) }}"
+     class="text-sm text-slate-400 transition hover:text-slate-200">&larr; Back to your calendar</a>
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="badge {{ 'badge-open' if event.is_open else 'badge-closed' }}">
+      {{ 'Open poll' if event.is_open else 'Closed' }}
+    </span>
+    <span class="badge badge-brand">{{ responded_count }}/{{ total_people }} responded</span>
+  </div>
+</div>
+
+<div class="card p-6">
+  <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ event.title }} &middot; results</h1>
+  <p class="mt-1 text-sm text-slate-400">
+    {{ event.start_date|long_date }} &rarr; {{ event.end_date|long_date }}
+    {% if event.location %} · {{ event.location }}{% endif %}
+  </p>
+</div>
+
+{% if not has_responses %}
+  <div class="card mt-6 flex flex-col items-center gap-3 px-6 py-14 text-center">
+    <div class="grid h-14 w-14 place-items-center rounded-2xl bg-brand-500/15 text-2xl" aria-hidden="true">🌱</div>
+    <h2 class="text-lg font-semibold">No availability yet</h2>
+    <p class="max-w-md text-sm text-slate-400">
+      As soon as someone paints their week, the heatmap and best options appear here.
+    </p>
+    <a class="btn btn-primary mt-1" href="{{ url_for('events.detail', event_id=event.id) }}">Open the calendar</a>
+  </div>
+{% else %}
+  <section class="mt-6">
+    <h2 class="section-title">Best options</h2>
+    <div class="mt-3 grid gap-3 sm:grid-cols-3">
+      {% for slot in best %}
+        <article class="card flex flex-col gap-2 p-5 {{ 'ring-1 ring-brand-400/50' if loop.first }}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="badge {{ 'badge-brand' if loop.first else 'badge-closed' }}">
+              {% if loop.first %}★ Best match{% else %}Option {{ loop.index }}{% endif %}
+            </span>
+            <span class="text-xs tabular-nums text-slate-500">{{ slot.yes_count }}/{{ slot.total }}</span>
+          </div>
+          <p class="text-lg font-semibold leading-tight">{{ slot.date|long_date }}</p>
+          <p class="text-sm text-slate-400">{{ slot.slot_label }}</p>
+          <p class="text-xs">
+            <span class="text-brand-300">{{ slot.yes_count }} yes</span>
+            <span class="text-slate-600">&middot;</span>
+            <span class="text-amber-300">{{ slot.maybe_count }} maybe</span>
+          </p>
+          {% if slot.maybe %}
+            <p class="mt-auto text-xs text-slate-500">Maybe: {{ slot.maybe|join(', ') }}</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="heatmap" class="card mt-6 p-4 sm:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold">Availability heatmap</h2>
+        <p class="text-sm text-slate-400">Numbers show yes replies; <span class="text-amber-300">+n</span> adds maybes. Click a slot for names.</p>
+      </div>
+      <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+        <span>0</span>
+        {% for level in range(5) %}
+          <span class="inline-block h-4 w-6 rounded heat-{{ level }}" aria-hidden="true"></span>
+        {% endfor %}
+        <span>{{ total_people }}</span>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      {% include "partials/heatmap.html" %}
+    </div>
+
+    <div class="mt-4 hidden rounded-xl border border-white/10 bg-ink-900/80 p-4" data-heat-panel>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-sm font-semibold text-slate-100" data-heat-title></p>
+          <p class="mt-0.5 text-xs text-slate-400" data-heat-subtitle></p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-heat-close>Close</button>
+      </div>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-lg border border-brand-400/20 bg-brand-500/10 p-3">
+          <p class="section-title">Available</p>
+          <p class="mt-1 text-sm text-brand-100" data-heat-yes></p>
+        </div>
+        <div class="rounded-lg border border-amber-400/20 bg-amber-400/10 p-3">
+          <p class="section-title text-amber-300/80">Maybe</p>
+          <p class="mt-1 text-sm text-amber-100" data-heat-maybe></p>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endif %}
+
+<section class="card mt-6 p-5">
+  <div class="flex items-center justify-between">
+    <h2 class="section-title">Who's in</h2>
+    <span class="text-xs text-slate-500">{{ total_people }} {{ 'person' if total_people == 1 else 'people' }}</span>
+  </div>
+  {% include "partials/participants.html" %}
+</section>
+{% endblock %}

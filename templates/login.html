@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in - PlanPal{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+  <div class="card animate-pop-in p-6 sm:p-8">
+    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-300">Welcome back</p>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight">Sign in to PlanPal</h1>
+    <p class="mt-1 text-sm text-slate-400">Your circle's events are waiting.</p>
+
+    <form method="post" action="{{ url_for('auth.login') }}" class="mt-6 space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div>
+        <label class="label" for="username">Username</label>
+        <input class="input" id="username" name="username" value="{{ form.get('username', '') }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+
+      <div>
+        <label class="label" for="password">Password</label>
+        <input class="input" id="password" name="password" type="password"
+               autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-primary w-full" type="submit">Sign in</button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-400">
+      New here?
+      <a class="font-semibold text-brand-300 transition hover:text-brand-200"
+         href="{{ url_for('auth.register', next=next_url) }}">Create an account</a>
+    </p>
+  </div>
+
+  <p class="mt-4 text-center text-xs text-slate-500">
+    Using the demo seed? Try <code class="text-slate-300">alex</code> /
+    <code class="text-slate-300">planpal123</code>.
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+# PlanPal runtime dependencies
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.1.10
+python-dotenv==1.2.4
+
+# Tests (installed with the app so `pytest` works out of the box)
+pytest==9.2.0

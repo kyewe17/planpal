@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Join an event - PlanPal{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+  {% if event %}
+    <div class="card mb-4 p-5">
+      <span class="badge {{ 'badge-open' if event.is_open else 'badge-closed' }}">
+        {{ 'Open poll' if event.is_open else 'Closed poll' }}
+      </span>
+      <h1 class="mt-3 text-2xl font-bold tracking-tight">{{ event.title }}</h1>
+      <p class="mt-1 text-sm text-slate-400">
+        {{ event.start_date|long_date }} &rarr; {{ event.end_date|long_date }}
+        {% if event.location %} · {{ event.location }}{% endif %}
+      </p>
+      <p class="mt-2 text-xs text-slate-500">Hosted by {{ event.owner.display_name }}</p>
+    </div>
+  {% endif %}
+
+  <div class="card p-6 sm:p-8">
+    <h2 class="text-lg font-semibold">{{ 'Join this event' if event else 'Join an event' }}</h2>
+    <p class="mt-1 text-sm text-slate-400">
+      Paste the invite link or type the short code the host shared.
+    </p>
+
+    {% if g.user %}
+      <form method="post"
+            action="{{ url_for('events.join_event', event_id=event.id) if event else url_for('events.join_form') }}"
+            class="mt-5 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label class="label" for="code">Invite code or link</label>
+          <input class="input" id="code" name="code" value="{{ code }}" required
+                 autocapitalize="none" spellcheck="false" placeholder="e.g. k7m2p9xz">
+        </div>
+        <button class="btn btn-primary w-full" type="submit">Join event</button>
+      </form>
+    {% else %}
+      <div class="mt-5 space-y-3">
+        <a class="btn btn-primary w-full" href="{{ url_for('auth.login', next=url_for('events.join_form')) }}">Sign in to join</a>
+        <a class="btn btn-ghost w-full" href="{{ url_for('auth.register', next=url_for('events.join_form')) }}">Create an account</a>
+        <p class="text-center text-xs text-slate-500">
+          The host's invite link signs you in and adds you in one step.
+        </p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit event' if event else 'New event' }} - PlanPal{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a class="mb-4 inline-flex items-center gap-1 text-sm text-slate-400 transition hover:text-slate-200"
+     href="{{ url_for('events.detail', event_id=event.id) if event else url_for('events.index') }}">
+    &larr; {{ 'Back to event' if event else 'Back to events' }}
+  </a>
+
+  <div class="card p-6 sm:p-8">
+    <h1 class="text-2xl font-bold tracking-tight">{{ 'Edit event' if event else 'Create an event' }}</h1>
+    <p class="mt-1 text-sm text-slate-400">
+      {% if event %}Update the details, dates or time slots. Existing answers stay put.{% else %}Set the window, then share the link so friends can pick their days.{% endif %}
+    </p>
+
+    <form method="post"
+          action="{{ url_for('events.edit', event_id=event.id) if event else url_for('events.create') }}"
+          class="mt-6 space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label class="label" for="title">Title</label>
+        <input class="input" id="title" name="title" value="{{ values.title }}" maxlength="120"
+               placeholder="Friday night ramen" required autofocus>
+      </div>
+
+      <div>
+        <label class="label" for="description">Description <span class="font-normal normal-case tracking-normal text-slate-500">(optional)</span></label>
+        <textarea class="input min-h-[96px] resize-y" id="description" name="description" maxlength="2000"
+                  placeholder="What are we doing? Any details worth knowing?">{{ values.description }}</textarea>
+      </div>
+
+      <div>
+        <label class="label" for="location">Location <span class="font-normal normal-case tracking-normal text-slate-500">(optional)</span></label>
+        <input class="input" id="location" name="location" value="{{ values.location }}" maxlength="160"
+               placeholder="Tonkotsu Lane, or 'TBD'">
+      </div>
+
+      <fieldset>
+        <legend class="label">Candidate dates</legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs text-slate-500" for="start_date">Earliest</label>
+            <input class="input" id="start_date" name="start_date" type="date" value="{{ values.start_date }}" required>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-slate-500" for="end_date">Latest</label>
+            <input class="input" id="end_date" name="end_date" type="date" value="{{ values.end_date }}" required>
+          </div>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-1.5" data-presets>
+          <span class="text-xs text-slate-500">Quick pick:</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-range-preset="two-weeks">Next 2 weeks</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-range-preset="weekend">This weekend</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-range-preset="month">Next 30 days</button>
+        </div>
+        <p class="hint">Up to 120 days. Everyone marks availability inside this window.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend class="label">Time slots</legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-brand-400/40 has-[:checked]:border-brand-400/60 has-[:checked]:bg-brand-500/10">
+            <input type="radio" name="slot_preset" value="allday" class="mt-1 accent-indigo-500"
+                   {% if slot_preset == 'allday' %}checked{% endif %}>
+            <span>
+              <span class="block text-sm font-semibold text-slate-100">Whole days</span>
+              <span class="mt-0.5 block text-xs text-slate-400">One toggle per day. Best for dinners, hikes and day trips.</span>
+            </span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 transition hover:border-brand-400/40 has-[:checked]:border-brand-400/60 has-[:checked]:bg-brand-500/10">
+            <input type="radio" name="slot_preset" value="parts" class="mt-1 accent-indigo-500"
+                   {% if slot_preset == 'parts' %}checked{% endif %}>
+            <span>
+              <span class="block text-sm font-semibold text-slate-100">Morning / afternoon / evening</span>
+              <span class="mt-0.5 block text-xs text-slate-400">Three toggles per day. Best when timing matters.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-white/5 pt-5">
+        <a class="btn btn-ghost" href="{{ url_for('events.detail', event_id=event.id) if event else url_for('events.index') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit">
+          {{ 'Save changes' if event else 'Create event' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

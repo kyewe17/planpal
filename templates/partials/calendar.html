@@ -1,0 +1,45 @@
+{% include "partials/month_pager.html" %}
+
+<div class="calendar" data-calendar data-endpoint="{{ url_for('events.update_availability', event_id=event.id) }}">
+  {% for month in months %}
+    <section class="calendar-month" data-month="{{ month.key }}" {% if not loop.first %}hidden{% endif %}>
+      <h3 class="sr-only" data-month-label>{{ month.label }}</h3>
+
+      <div class="grid grid-cols-7 gap-1 pb-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1">
+        {% for week in month.weeks %}
+          {% for day in week %}
+            {% if day is none %}
+              <div class="cal-day cal-day-empty" aria-hidden="true"></div>
+            {% else %}
+              <div class="cal-day {{ 'cal-day-in' if day.in_range else 'cal-day-out' }} {{ 'cal-day-today' if day.is_today }}"
+                   data-day="{{ day.iso }}">
+                <span class="cal-daynum">{{ day.day }}</span>
+
+                {% if day.in_range %}
+                  <div class="mt-auto flex w-full flex-col gap-1">
+                    {% for slot in day.slots %}
+                      <button type="submit" name="toggle" value="{{ day.iso }}|{{ slot.key }}"
+                              class="cal-slot state-{{ slot.state or 'none' }}"
+                              data-toggle data-date="{{ day.iso }}" data-slot="{{ slot.key }}"
+                              data-state="{{ slot.state or '' }}"
+                              aria-pressed="{{ 'true' if slot.state else 'false' }}"
+                              aria-label="{{ day.date|long_date }}, {{ slot.label }}: {{ slot.state or 'unavailable' }}. Activate to cycle yes, maybe, unavailable."
+                              {% if not event.is_open %}disabled{% endif %}>
+                        <span class="cal-slot-short">{{ slot.short }}</span>
+                        <span class="cal-slot-icon" aria-hidden="true">{% if slot.state == 'yes' %}&#10003;{% elif slot.state == 'maybe' %}&#8764;{% else %}+{% endif %}</span>
+                      </button>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+</div>

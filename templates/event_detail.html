@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} - PlanPal{% endblock %}
+
+{% block content %}
+<nav class="mb-4 flex items-center gap-1.5 text-sm text-slate-400" aria-label="Breadcrumb">
+  <a class="transition hover:text-slate-200" href="{{ url_for('events.index') }}">Events</a>
+  <span class="text-slate-600">/</span>
+  <span class="truncate text-slate-300">{{ event.title }}</span>
+</nav>
+
+<div class="card p-6">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="badge {{ 'badge-open' if event.is_open else 'badge-closed' }}">
+          {{ 'Open poll' if event.is_open else 'Closed poll' }}
+        </span>
+        {% if event.owner_id == g.user.id %}
+          <span class="badge badge-brand">You're hosting</span>
+        {% else %}
+          <span class="badge badge-closed">Host: {{ event.owner.display_name }}</span>
+        {% endif %}
+      </div>
+
+      <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{{ event.title }}</h1>
+
+      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
+        <span>📅 {{ event.start_date|long_date }} &rarr; {{ event.end_date|long_date }}</span>
+        {% if event.location %}<span>📍 {{ event.location }}</span>{% endif %}
+        <span>👥 {{ event.participants|length }} joined</span>
+      </p>
+
+      {% if event.description %}
+        <p class="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-300">{{ event.description }}</p>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="{{ url_for('events.results', event_id=event.id) }}">See results</a>
+      {% if event.owner_id == g.user.id %}
+        <a class="btn btn-ghost" href="{{ url_for('events.edit', event_id=event.id) }}">Edit</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if not event.is_open %}
+  <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
+    <span aria-hidden="true">🔒</span>
+    <p class="flex-1">This poll is closed, so availability is read-only. Reopen it if plans changed.</p>
+    {% if event.owner_id == g.user.id %}
+      <form method="post" action="{{ url_for('events.update_status', event_id=event.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="reopen">
+        <button type="submit" class="btn btn-soft btn-sm">Reopen poll</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+  <section id="calendar" class="card p-4 sm:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold">Your availability</h2>
+        <p class="text-sm text-slate-400">Click a slot to cycle: yes &rarr; maybe &rarr; unavailable.</p>
+      </div>
+      <p class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-400"
+         data-save-status aria-live="polite">
+        {% if participant.last_responded_at %}
+          Saved {{ participant.last_responded_at|relative_time }}
+        {% else %}
+          Not saved yet
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="inline-block h-3 w-5 rounded border border-brand-400/60 bg-brand-500/30" aria-hidden="true"></span>available
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="inline-block h-3 w-5 rounded border border-dashed border-amber-400/60 bg-amber-400/15" aria-hidden="true"></span>maybe
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="inline-block h-3 w-5 rounded border border-white/10 bg-white/[0.03]" aria-hidden="true"></span>unavailable
+      </span>
+      <span class="ml-auto hidden text-slate-500 sm:inline">Keyboard friendly: tab to a slot, press space.</span>
+    </div>
+
+    <form id="availability-form" method="post"
+          action="{{ url_for('events.update_availability', event_id=event.id) }}" class="mt-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% include "partials/calendar.html" %}
+    </form>
+
+    <noscript>
+      <p class="mt-4 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+        JavaScript is off, so every click reloads the page - it still works, just slower.
+      </p>
+    </noscript>
+  </section>
+
+  <aside class="space-y-4">
+    <div class="card p-5">
+      <h2 class="section-title">Your picks</h2>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <div class="rounded-xl border border-brand-400/20 bg-brand-500/10 p-3">
+          <p class="text-2xl font-bold text-brand-200" data-my-yes>{{ summary.yes }}</p>
+          <p class="text-[11px] uppercase tracking-wide text-brand-300/80">yes</p>
+        </div>
+        <div class="rounded-xl border border-amber-400/20 bg-amber-400/10 p-3">
+          <p class="text-2xl font-bold text-amber-200" data-my-maybe>{{ summary.maybe }}</p>
+          <p class="text-[11px] uppercase tracking-wide text-amber-300/80">maybe</p>
+        </div>
+      </div>
+      <a class="btn btn-soft mt-3 w-full" href="{{ url_for('events.results', event_id=event.id) }}">
+        Compare with everyone
+      </a>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="section-title">Invite your people</h2>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">
+        The link signs a friend in and drops them straight onto this poll. Accounts
+        need the shared invite code.
+      </p>
+
+      <label class="label mt-4" for="share-link">Share link</label>
+      <div class="flex gap-2">
+        <input id="share-link" class="input min-w-0 flex-1 text-xs" value="{{ share_url }}" readonly
+               onclick="this.select()">
+        <button type="button" class="btn btn-primary btn-sm shrink-0"
+                data-copy="{{ share_url }}" data-copy-label="Copy">Copy</button>
+      </div>
+
+      <div class="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/5 px-3 py-2">
+        <span class="text-[10px] uppercase tracking-wider text-slate-500">Code</span>
+        <code class="flex-1 text-sm font-semibold tracking-[0.18em] text-brand-200">{{ event.join_code }}</code>
+        <button type="button" class="btn btn-ghost btn-sm"
+                data-copy="{{ event.join_code }}" data-copy-label="Copy">Copy</button>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <h2 class="section-title">Participants</h2>
+        <span class="text-xs text-slate-500">{{ statuses|length }}</span>
+      </div>
+      {% include "partials/participants.html" %}
+      <p class="mt-3 border-t border-white/5 pt-3 text-xs text-slate-500">
+        {{ statuses|selectattr('responded')|list|length }}/{{ statuses|length }} have answered so far.
+      </p>
+    </div>
+
+    {% if event.owner_id == g.user.id %}
+      <div class="card p-5">
+        <h2 class="section-title">Host controls</h2>
+        <div class="mt-3 space-y-2">
+          <a class="btn btn-ghost w-full" href="{{ url_for('events.edit', event_id=event.id) }}">
+            Edit details &amp; dates
+          </a>
+          <form method="post" action="{{ url_for('events.update_status', event_id=event.id) }}"
+                {% if event.is_open %}data-confirm="Close the poll? Participants won't be able to edit their availability until you reopen it."{% else %}data-confirm="Reopen the poll so everyone can edit again?"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="{{ 'close' if event.is_open else 'reopen' }}">
+            <button type="submit" class="btn {{ 'btn-ghost' if event.is_open else 'btn-soft' }} w-full">
+              {{ 'Close poll' if event.is_open else 'Reopen poll' }}
+            </button>
+          </form>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">
+          Closing locks availability but keeps all answers and the results page.
+        </p>
+      </div>
+    {% else %}
+      <form method="post" action="{{ url_for('events.leave', event_id=event.id) }}" class="card p-5"
+            data-confirm="Leave this event and delete your answers?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="section-title">Leave event</h2>
+        <p class="mt-2 text-xs text-slate-400">Leaving removes your answers from the heatmap.</p>
+        <button type="submit" class="btn btn-danger mt-3 w-full">Leave event</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-ink-950 font-sans text-slate-100 antialiased;
+    background-image:
+      radial-gradient(70% 90% at 15% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
+      radial-gradient(60% 80% at 100% 0%, rgba(45, 212, 191, 0.08), transparent 55%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    @apply bg-brand-500/40 text-white;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-400/70 ring-offset-2 ring-offset-ink-950;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-white/10;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-white/20;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-white/10 bg-ink-850/80 shadow-card backdrop-blur;
+  }
+
+  .section-title {
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-slate-400;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-500 text-white shadow-lg shadow-brand-500/25 hover:bg-brand-400 active:translate-y-px;
+  }
+  .btn-ghost {
+    @apply border border-white/10 bg-white/5 text-slate-200 hover:border-white/20 hover:bg-white/10;
+  }
+  .btn-soft {
+    @apply bg-brand-500/15 text-brand-200 hover:bg-brand-500/25;
+  }
+  .btn-danger {
+    @apply border border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-ink-900/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-brand-400/60 focus:bg-ink-900;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400;
+  }
+  .hint {
+    @apply mt-1.5 text-xs text-slate-500;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold;
+  }
+  .badge-open {
+    @apply border-emerald-400/30 bg-emerald-400/10 text-emerald-200;
+  }
+  .badge-closed {
+    @apply border-white/10 bg-white/5 text-slate-400;
+  }
+  .badge-brand {
+    @apply border-brand-400/30 bg-brand-500/15 text-brand-200;
+  }
+  .badge-maybe {
+    @apply border-amber-400/30 bg-amber-400/10 text-amber-200;
+  }
+
+  .toast {
+    @apply animate-fade-in rounded-xl border px-4 py-3 text-sm shadow-lg;
+  }
+  .toast-success {
+    @apply border-emerald-400/30 bg-emerald-500/10 text-emerald-100;
+  }
+  .toast-error {
+    @apply border-rose-400/30 bg-rose-500/10 text-rose-100;
+  }
+  .toast-info {
+    @apply border-brand-400/30 bg-brand-500/10 text-brand-100;
+  }
+
+  .avatar {
+    @apply grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500/40 to-teal-400/25 text-xs font-bold text-white ring-1 ring-white/10;
+  }
+  .dot {
+    @apply inline-block h-1.5 w-1.5 rounded-full;
+  }
+  .dot-emerald {
+    @apply bg-emerald-400;
+  }
+  .dot-slate {
+    @apply bg-slate-500;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Calendar                                                         */
+  /* ---------------------------------------------------------------- */
+  .cal-day {
+    @apply relative flex min-h-[74px] flex-col rounded-xl border border-white/5 bg-white/[0.02] p-1.5 transition duration-150 sm:min-h-[98px] sm:p-2;
+  }
+  .cal-day-in:hover {
+    @apply border-brand-400/30 bg-white/[0.04];
+  }
+  .cal-day-out {
+    @apply opacity-30;
+  }
+  .cal-day-today {
+    @apply border-brand-400/50 ring-1 ring-brand-400/25;
+  }
+  .cal-day-empty {
+    @apply border-transparent bg-transparent;
+  }
+  .cal-daynum {
+    @apply text-[11px] font-semibold tabular-nums text-slate-400 sm:text-xs;
+  }
+  .cal-slot {
+    @apply mt-1 flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1 text-[10px] font-bold uppercase tracking-wide transition duration-150 sm:text-[11px];
+  }
+  .cal-slot-short {
+    @apply truncate;
+  }
+  .cal-slot-icon {
+    @apply text-[10px] opacity-80;
+  }
+  .state-none {
+    @apply border-white/10 bg-white/[0.03] text-slate-500 hover:border-brand-400/40 hover:text-brand-200;
+  }
+  .state-yes {
+    @apply border-brand-400/60 bg-brand-500/30 text-white shadow-sm shadow-brand-500/20;
+  }
+  .state-maybe {
+    @apply border-dashed border-amber-400/60 bg-amber-400/15 text-amber-100;
+  }
+  .cal-slot[disabled] {
+    @apply cursor-not-allowed opacity-40 hover:border-white/10 hover:text-slate-500;
+  }
+
+  /* Heat levels 0-4 for the results heatmap */
+  .heat-0 {
+    @apply border-white/5 bg-white/[0.02] text-slate-600;
+  }
+  .heat-1 {
+    @apply border-brand-500/20 bg-brand-500/10 text-brand-100;
+  }
+  .heat-2 {
+    @apply border-brand-500/35 bg-brand-500/25 text-brand-50;
+  }
+  .heat-3 {
+    @apply border-brand-400/50 bg-brand-500/45 text-white;
+  }
+  .heat-4 {
+    @apply border-brand-300/70 bg-brand-400/70 text-ink-950 shadow-lg shadow-brand-500/20;
+  }
+  .cal-slot-result {
+    @apply flex-col gap-0.5 py-1.5;
+  }
+  .cal-slot-result:hover {
+    @apply brightness-110;
+  }
+}
