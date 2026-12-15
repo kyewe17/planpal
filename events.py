@@ -582,3 +582,18 @@ def leave(event_id: int):
         flash(f"You left “{event.title}”.", "info")
     return redirect(url_for("events.index"))
 
+
+@events_bp.post("/events/<int:event_id>/delete")
+@login_required
+def delete_event(event_id: int):
+    """Host-only: permanently delete an event, its answers and memberships."""
+    event = db.get_or_404(Event, event_id)
+    if event.owner_id != g.user.id:
+        abort(403)
+
+    title = event.title
+    db.session.delete(event)  # cascades to participants + availabilities
+    db.session.commit()
+    flash(f"“{title}” was deleted.", "info")
+    return redirect(url_for("events.index"))
+

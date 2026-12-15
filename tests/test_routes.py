@@ -457,3 +457,54 @@ def test_share_link_honours_the_forwarded_https_scheme(
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert f"https://planpal.example.com/join/{event.join_code}" in html
+
+
+# --------------------------------------------------------------------------- #
+# Deleting an event
+# --------------------------------------------------------------------------- #
+def test_host_can_delete_an_event(client, login_as, make_user, make_event, app):
+    owner = make_user("alex")
+    sam = make_user("sam")
+    event = make_event(owner=owner, participants=(sam,))
+    db.session.add(
+        Availability(
+            event_id=event.id,
+            user_id=sam.id,
+            date=event.start_date,
+            slot="allday",
+            state="yes",
+        )
+    )
+    db.session.commit()
+    event_id = event.id
+    login_as("alex")
+
+    response = client.post(f"/events/{event_id}/delete", data={"csrf_token": CSRF})
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+    # The event, its memberships and its answers all go with it.
+    assert db.session.get(Event, event_id) is None
+    assert (
+        db.session.scalar(
+            select(EventParticipant).where(EventParticipant.event_id == event_id)
+        )
+        is None
+    )
+    assert (
+        db.session.scalar(select(Availability).where(Availability.event_id == event_id))
+        is None
+    )
+
+
+def test_only_the_host_can_delete_an_event(client, login_as, make_user, make_event, app):
+    owner = make_user("alex")
+    sam = make_user("sam")
+    event = make_event(owner=owner, participants=(sam,))
+    login_as("sam")
+
+    response = client.post(f"/events/{event.id}/delete", data={"csrf_token": CSRF})
+    assert response.status_code == 403
+
+    db.session.expire_all()
+    assert db.session.get(Event, event.id) is not None

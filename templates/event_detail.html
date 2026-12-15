@@ -169,9 +169,15 @@
               {{ 'Close poll' if event.is_open else 'Reopen poll' }}
             </button>
           </form>
+          <form method="post" action="{{ url_for('events.delete_event', event_id=event.id) }}"
+                data-confirm="Delete this event and everyone's answers? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger w-full">Delete event</button>
+          </form>
         </div>
         <p class="mt-3 text-xs text-slate-500">
-          Closing locks availability but keeps all answers and the results page.
+          Closing locks availability but keeps all answers. Deleting removes the event, every
+          answer and every membership for good.
         </p>
       </div>
     {% else %}

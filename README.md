@@ -19,8 +19,8 @@ with a dark UI built for phones.
   Changes autosave in batches; without JavaScript each click is a normal form post.
 - **Heatmap results** - per-slot counts, colour intensity, the top three options,
   and who is available when. Participants each show `responded` / `waiting`.
-- **Host controls** - edit details, dates and slots, or close and reopen the poll.
-  A closed poll is read-only but keeps every answer.
+- **Host controls** - edit details, dates and slots, close and reopen the poll, or
+  delete the event outright. A closed poll is read-only but keeps every answer.
 - **Persistence** - SQLite file in `instance/planpal.db`; events survive restarts.
 
 ## Stack
@@ -77,7 +77,7 @@ running it twice changes nothing.
 ```powershell
 python -m flask --app app run --debug   # Flask CLI auto-discovers create_app()
 python -m flask --app app seed-demo     # the same seed data as a CLI command
-python -m pytest                        # 38 tests
+python -m pytest                        # 40 tests
 ```
 
 (`flask ...` works too when your Python `Scripts` folder is on `PATH`; the
@@ -147,6 +147,7 @@ slots are ignored when results are built, so hosts can safely narrow a poll.
 | GET | `/events/<id>/results` | Heatmap, best slots, response status |
 | GET/POST | `/events/<id>/edit` | Host-only edit of details, dates, slots |
 | POST | `/events/<id>/status` | Host-only close / reopen the poll |
+| POST | `/events/<id>/delete` | Host-only permanent delete (answers + memberships) |
 | POST | `/events/<id>/leave` | Leave an event and delete your answers |
 
 Mutating routes require a valid CSRF token (hidden form field or
@@ -212,7 +213,7 @@ titles, 1 MB request cap.
 ## Tests
 
 ```powershell
-python -m pytest          # 38 passed
+python -m pytest          # 40 passed
 ```
 
 - `tests/test_availability.py` - state cycling, validation (date range, slot,
@@ -224,6 +225,8 @@ python -m pytest          # 38 passed
   JSON autosave, no-JS toggle fallback, range rejection, closed-poll lockout,
   non-member access, host-only edit/close, leaving, the `/health` probe, and
   https share links behind a TLS-terminating proxy.
+- Event deletion is covered by two route tests: the host removes the event with
+  its memberships and answers, and a non-host gets `403`.
 
 Tests use an in-memory SQLite database (`StaticPool`) and never touch your demo
 data.
