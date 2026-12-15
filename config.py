@@ -41,8 +41,14 @@ class Config:
     )
 
     # Auth cookies: HttpOnly + Lax is enough for a same-origin, invite-only tool.
+    # Set SESSION_COOKIE_SECURE=1 in production (e.g. on Railway) where the app
+    # is only reachable over HTTPS; it stays off locally so `http://127.0.0.1`
+    # keeps working.
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.getenv(
+        "SESSION_COOKIE_SECURE", "0"
+    ).strip().lower() in {"1", "true", "yes", "on"}
     PERMANENT_SESSION_LIFETIME = timedelta(days=30)
 
     # Small guardrails for a private group tool.

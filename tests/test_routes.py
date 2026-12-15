@@ -429,3 +429,31 @@ def test_participants_can_leave_and_hosts_cannot(client, login_as, make_user, ma
     )
     assert host_left.status_code == 302
     assert db.session.get(EventParticipant, (event.id, owner.id)) is not None
+
+
+# --------------------------------------------------------------------------- #
+# Ops endpoints + reverse-proxy handling (Railway)
+# --------------------------------------------------------------------------- #
+def test_health_endpoint_is_public_and_returns_ok(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok", "app": "planpal"}
+
+
+def test_share_link_honours_the_forwarded_https_scheme(
+    client, login_as, make_user, make_event
+):
+    owner = make_user("alex")
+    event = make_event(owner=owner)
+    login_as("alex")
+
+    response = client.get(
+        f"/events/{event.id}",
+        headers={
+            "X-Forwarded-Proto": "https",
+            "X-Forwarded-Host": "planpal.example.com",
+        },
+    )
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert f"https://planpal.example.com/join/{event.join_code}" in html

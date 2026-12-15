@@ -16,6 +16,7 @@ import secrets
 from datetime import date, datetime
 
 from flask import Flask, abort, g, render_template, request, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from extensions import db
@@ -71,6 +72,11 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
+    # Railway (and most PaaS hosts) terminate TLS in front of the container.
+    # Trusting one proxy hop keeps url_for(_external=True) share links on https
+    # and makes request.is_secure accurate for Secure session cookies.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
     db.init_app(app)
 
     # Blueprints are imported here to avoid circular imports at module load.
@@ -83,6 +89,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     _register_security_hooks(app)
     _register_template_helpers(app)
     _register_error_pages(app)
+    _register_ops_routes(app)
     _register_cli(app)
 
     with app.app_context():
@@ -177,6 +184,15 @@ def _register_error_pages(app: Flask) -> None:
             ),
             404,
         )
+
+
+def _register_ops_routes(app: Flask) -> None:
+    """Operational endpoints used by the hosting platform, not by friends."""
+
+    @app.get("/health")
+    def health():
+        """Liveness probe for Railway: 200 without touching the database."""
+        return {"status": "ok", "app": "planpal"}
 
 
 def _register_cli(app: Flask) -> None:

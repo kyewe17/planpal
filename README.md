@@ -28,6 +28,7 @@ with a dark UI built for phones.
 | Layer | Choice |
 | --- | --- |
 | Backend | **Flask 3.1** (server-rendered, blueprint routes) |
+| Serving | **gunicorn** in production (one worker, eight threads); Flask dev server locally |
 | Templates | Jinja2 |
 | Styling | **Tailwind CSS 3.4**, compiled to `static/css/app.css` and committed |
 | Interactivity | ~320 lines of vanilla JS (`static/js/calendar.js`), progressive enhancement |
@@ -47,7 +48,7 @@ with a dark UI built for phones.
 cd planpal
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env -Force  # then edit SECRET_KEY / INVITE_CODE
 python seed.py                   # optional: demo friends + a demo event
 python app.py                    # http://127.0.0.1:5000
@@ -76,7 +77,7 @@ running it twice changes nothing.
 ```powershell
 python -m flask --app app run --debug   # Flask CLI auto-discovers create_app()
 python -m flask --app app seed-demo     # the same seed data as a CLI command
-python -m pytest                        # 36 tests
+python -m pytest                        # 38 tests
 ```
 
 (`flask ...` works too when your Python `Scripts` folder is on `PATH`; the
@@ -157,7 +158,7 @@ when the poll is closed, and `400` with a readable message for bad input.
 ```
 planpal/
 ├── app.py                  # create_app() factory, g.user loader, CSRF guard,
-│                           # template filters, error pages, `python app.py`
+│                           # ProxyFix + /health, template filters, error pages
 ├── config.py               # .env config with sensible defaults
 ├── extensions.py           # SQLAlchemy extension + declarative base
 ├── models.py               # User, Event, EventParticipant, Availability, constants
@@ -185,7 +186,11 @@ planpal/
 ├── assets/tailwind.input.css  # Tailwind source (@layer components)
 ├── tailwind.config.js / package.json
 ├── tests/                  # conftest + availability + route tests
-├── requirements.txt / .env.example / .gitignore / pytest.ini
+├── requirements.txt        # runtime deps (Flask, SQLAlchemy, gunicorn)
+├── requirements-dev.txt    # runtime deps + pytest
+├── railpack.json           # production start command for Railway/Railpack
+├── .python-version         # pins Python 3.13 for the deploy builder
+├── .env.example / .gitignore / pytest.ini
 └── README.md
 ```
 
@@ -197,6 +202,7 @@ planpal/
 | `INVITE_CODE` | `planpal-friends` | The only way to create an account |
 | `DATABASE_URL` | `sqlite:///instance/planpal.db` | Any SQLAlchemy URL |
 | `FLASK_DEBUG` | `1` | `0` disables the reloader |
+| `SESSION_COOKIE_SECURE` | `0` | `1` marks the session cookie HTTPS-only (set on Railway) |
 | `HOST` | `127.0.0.1` | Use `0.0.0.0` to accept LAN connections |
 | `PORT` | `5000` | Port for `python app.py` |
 
@@ -206,7 +212,7 @@ titles, 1 MB request cap.
 ## Tests
 
 ```powershell
-python -m pytest          # 36 passed
+python -m pytest          # 38 passed
 ```
 
 - `tests/test_availability.py` - state cycling, validation (date range, slot,
@@ -216,10 +222,72 @@ python -m pytest          # 36 passed
 - `tests/test_routes.py` - invite-code gating, login/logout, CSRF rejection,
   event creation + host membership, share-link joining, code enforcement,
   JSON autosave, no-JS toggle fallback, range rejection, closed-poll lockout,
-  non-member access, host-only edit/close, leaving.
+  non-member access, host-only edit/close, leaving, the `/health` probe, and
+  https share links behind a TLS-terminating proxy.
 
 Tests use an in-memory SQLite database (`StaticPool`) and never touch your demo
 data.
+
+## Deploy to Railway
+
+PlanPal deploys from this repo as-is: Railpack detects Python from `app.py` /
+`requirements.txt`, `railpack.json` supplies the gunicorn start command, and a
+Railway volume keeps the SQLite file alive across deploys.
+
+1. Push `main` to GitHub (`origin` is already `kyewe17/planpal`).
+2. Railway -> **New Project -> Deploy from GitHub repo -> `kyewe17/planpal`**,
+   branch `main`, root directory `/`.
+3. **Attach a volume** to the service with mount path **`/data`** before the
+   first successful deploy.
+4. Set the service variables:
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `SECRET_KEY` | `python -c "import secrets; print(secrets.token_urlsafe(48))"` | Never ship the dev fallback |
+| `INVITE_CODE` | your private code | The only way to register |
+| `DATABASE_URL` | `sqlite:////data/planpal.db` | Four slashes: absolute path on the volume |
+| `RAILPACK_PYTHON_VERSION` | `3.13` | Matches `.python-version` |
+| `FLASK_DEBUG` | `0` | Keeps the reloader off |
+| `SESSION_COOKIE_SECURE` | `1` | Railway is HTTPS-only |
+
+Do **not** add the Postgres plugin: it injects its own `DATABASE_URL` and
+shadows the SQLite path.
+
+5. Settings -> Deploy: healthcheck path `/health`, timeout `300`, restart policy
+   `ON_FAILURE`. Settings -> Networking -> **Generate Domain**.
+
+The start command lives in `railpack.json`, so the repo stays self-describing:
+
+```text
+gunicorn 'app:create_app()' --bind 0.0.0.0:$PORT --workers 1 --threads 8 \
+  --timeout 60 --access-logfile - --error-logfile -
+```
+
+One worker keeps SQLite single-writer and stops `db.create_all()` racing between
+workers on first boot. `RAILPACK_START_CMD`, or the dashboard's custom start
+command, override the file if you need to experiment.
+
+CLI equivalent (Railway CLI, e.g. `npm i -g @railway/cli`):
+
+```powershell
+railway login
+railway init
+railway up
+railway volume add          # mount path: /data
+railway variable set SECRET_KEY=... INVITE_CODE=... DATABASE_URL=sqlite:////data/planpal.db
+railway domain
+railway logs
+```
+
+Verify the first deploy: `https://<domain>/health` returns
+`{"status":"ok","app":"planpal"}`, the copied share link starts with `https://`,
+and an event keeps its answers after a redeploy. Back the database up with
+`railway volume files download /planpal.db ./planpal-backup.db`.
+
+Caveats: a service can have only one volume, so this setup does not scale
+horizontally and each redeploy re-mounts the volume (seconds of downtime even
+with a healthcheck). Never run `python seed.py` in production - it creates the
+demo accounts with the public password `planpal123`.
 
 ## UI notes / rebuilding Tailwind
 
@@ -250,5 +318,6 @@ on every heatmap cell when JavaScript is unavailable.
 - Everything is optimistically updated in the browser; if a save fails three
   times PlanPal says so and keeps the change queued for the next click.
 - SQLite is single-file and single-writer; it is perfect for 3-10 friends and not
-  meant for a public service.
+  meant for a public service. On Railway that also means one replica, one volume
+  and a brief restart window per deploy - move to Postgres before scaling out.
 

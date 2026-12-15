@@ -4,5 +4,8 @@ Flask-SQLAlchemy==3.1.1
 SQLAlchemy==2.1.10
 python-dotenv==1.2.4
 
-# Tests (installed with the app so `pytest` works out of the box)
-pytest==9.2.0
+# Production WSGI server. Railway/Railpack starts the app with this command
+# (see railpack.json); the Flask dev server is for local use only.
+gunicorn==27.0.1
+
+# Test tooling lives in requirements-dev.txt so production images stay lean.
